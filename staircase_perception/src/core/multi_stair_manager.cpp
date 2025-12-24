@@ -38,36 +38,68 @@ int BaseStaircaseManager::checkStaircaseSimilarity(const stair_utility::Staircas
     int score = 0;
     float dir_diff = stair_utility::wrap2PI(curr_stairase_info.staircase_direction - new_staircase_info.staircase_direction);
 
-    // std::cout <<"[Staircase Check] st1_dir: " << curr_stairase_info.staircase_direction << " st_dir:" << new_staircase_info.staircase_direction << " diff: " << dir_diff << std::endl;
-    // std::cout << "=======================" << std::endl;
-    // std::cout << "Current:" << std::endl;
-    // for (const Eigen::Vector3d& point : curr_stairase_info.stair_polygon) {
-    //     std::cout << "(" << point.x() << ", " << point.y() << ", " << point.z() << ")" << std::endl;
-    // }
-    // std::cout << "New:" << std::endl;
-    // for (const Eigen::Vector3d& point : new_staircase_info.stair_polygon) {
-    //     std::cout << "(" << point.x() << ", " << point.y() << ", " << point.z() << ")" << std::endl;
-    // }
-    // polygon1 = curr_stairase_info;
-    // polygon2 = new_staircase_info;
+    // PRIMARY CHECK: Use staircase centers for precise location-based matching
+    // This is more reliable than polygon-based checks, especially when robot looks at stairs from different angles
+    Eigen::Vector3d center1 = curr_stairase_info.staircase_center;
+    Eigen::Vector3d center2 = new_staircase_info.staircase_center;
+    
+    // Calculate 3D distance between staircase centers
+    double center_distance_3d = (center1 - center2).norm();
+    // Calculate XY distance (horizontal) between centers
+    double center_distance_xy = sqrt(pow(center1(0) - center2(0), 2) + pow(center1(1) - center2(1), 2));
+    // Calculate Z distance (vertical) between centers
+    double center_distance_z = fabs(center1(2) - center2(2));
+    
+    // Calculate the average span of both staircases for adaptive threshold
+    double span1 = (curr_stairase_info.stair_polygon[0] - curr_stairase_info.stair_polygon[2]).norm();
+    double span2 = (new_staircase_info.stair_polygon[0] - new_staircase_info.stair_polygon[2]).norm();
+    double avg_span = (span1 + span2) / 2.0;
+    
+    // LOCATION-BASED MATCHING (Primary criterion)
+    // If centers are very close in 3D space, they are likely the same staircase
+    // Use tighter threshold for better accuracy: within 1.0x the span or within 2.0 meters absolute
+    bool same_location = (center_distance_3d < std::min(1.0 * avg_span, 2.0));
+    
+    // Additional spatial checks
+    bool close_xy = (center_distance_xy < std::min(1.2 * avg_span, 2.5)); // Horizontal proximity
+    bool close_z = (center_distance_z < 0.8); // Vertical proximity (within 80cm)
+    
+    if(same_location || (close_xy && close_z)){
+        score += 2; // High confidence - same physical location
+        std::cout << "[Staircase Manager] Same location detected - 3D dist: " << center_distance_3d 
+                  << "m, XY dist: " << center_distance_xy << "m, Z dist: " << center_distance_z << "m" << std::endl;
+    }
 
-    if(fabs(dir_diff) < stair_manager_params_.yaw_threshold){
+    // SECONDARY CHECK: Orientation similarity (yaw)
+    // Only matters if locations are somewhat close
+    if(center_distance_xy < 3.0 * avg_span){  // Only check orientation if reasonably close
+        if(fabs(dir_diff) < stair_manager_params_.yaw_threshold){
+            score += 1; // Bonus point for matching orientation
+        }
+    }
+    
+    // TERTIARY CHECK: Polygon overlap (only if we haven't already confirmed same location)
+    if(score < 2 && fabs(dir_diff) < stair_manager_params_.yaw_threshold){
         // Also need to add z-checking before computing line intersections.
         double minZ1 = (curr_stairase_info.stair_polygon[0](2) + curr_stairase_info.stair_polygon[1](2))/2;
         double maxZ1 = (curr_stairase_info.stair_polygon[2](2) + curr_stairase_info.stair_polygon[3](2))/2;
         double minZ2 = (new_staircase_info.stair_polygon[0](2) + new_staircase_info.stair_polygon[1](2))/2;
         double maxZ2 = (new_staircase_info.stair_polygon[2](2) + new_staircase_info.stair_polygon[3](2))/2;
-        if(std::max(0.0, std::min(maxZ1, maxZ2) - std::max(minZ1, minZ2)) > 0){
+        
+        // For descending stairs, relax Z-overlap requirement if centers are close
+        double z_overlap = std::max(0.0, std::min(maxZ1, maxZ2) - std::max(minZ1, minZ2));
+        bool has_z_overlap = z_overlap > 0;
+        bool relaxed_z_check = (center_distance_xy < avg_span && fabs(minZ1 - minZ2) < 1.0);  // Within 1m height difference
+        
+        if(has_z_overlap || relaxed_z_check){
             for(int i = 0; i < 4; ++i){
                 int l = (i + 1) % 4;
                 
                 for(int j = 0; j < 4; ++j){
                     int k = (j + 1) % 4;
-                    // std::cout << "p = plot3([" << curr_stairase_info.stair_polygon[i](0) << " , " << curr_stairase_info.stair_polygon[l](0) << "], [" << curr_stairase_info.stair_polygon[i](1) << " , " << curr_stairase_info.stair_polygon[l](1) << "], [" << curr_stairase_info.stair_polygon[i](2) << " , " << curr_stairase_info.stair_polygon[l](2) << " ], 'r');" << std::endl;
-                    // std::cout << "p = plot3([" << new_staircase_info.stair_polygon[j](0) << " , " << new_staircase_info.stair_polygon[k](0) << "], [" << new_staircase_info.stair_polygon[j](1) << " , " << new_staircase_info.stair_polygon[k](1) << "], [" << new_staircase_info.stair_polygon[j](2) << " , " << new_staircase_info.stair_polygon[k](2) << " ], 'g');" << std::endl;
                     if(areLinesIntersecting(curr_stairase_info.stair_polygon[i], curr_stairase_info.stair_polygon[l], new_staircase_info.stair_polygon[j], new_staircase_info.stair_polygon[k])){
                         score += 1;
-                        // std::cout << "[Staircase Manager] Line Intersection found, classifying as same staircase" << std::endl;
+                        std::cout << "[Staircase Manager] Polygon overlap detected" << std::endl;
                         break;
                     }
                 }
@@ -81,13 +113,12 @@ int BaseStaircaseManager::checkStaircaseSimilarity(const stair_utility::Staircas
                 for(int i = 0; i < 4; i++){
                     if(stair_utility::isPointInPolygon(new_staircase_info.stair_polygon[i], curr_stairase_info.stair_polygon) || stair_utility::isPointInPolygon(curr_stairase_info.stair_polygon[i], new_staircase_info.stair_polygon)){
                         score += 1;
-                        // std::cout << "[Staircase Manager] Point inside polygon, classifying as same staircase" << std::endl;
+                        std::cout << "[Staircase Manager] Point in polygon detected" << std::endl;
                         break;
                     }
                 }
             }  
         } 
-
     }   
 
     return score;
@@ -130,6 +161,20 @@ void BaseStaircaseManager::getStairInfoFromCorners(const Eigen::Vector3d &begin_
     Eigen::Vector3d center_s = (begin_start + begin_end)/2;
     Eigen::Vector3d center_e = (final_start + final_end)/2;
     stair_info.staircase_direction = atan2(center_e(1) - center_s(1), center_e(0) - center_s(0));
+    
+    // Calculate pitch angle (vertical angle of the staircase)
+    // Pitch is the angle between horizontal plane and the line connecting centers
+    double horizontal_distance = sqrt(pow(center_e(0) - center_s(0), 2) + pow(center_e(1) - center_s(1), 2));
+    double vertical_distance = center_e(2) - center_s(2);
+    stair_info.staircase_pitch = atan2(vertical_distance, horizontal_distance);
+    
+    // Calculate the center position of the staircase (midpoint between start and end)
+    stair_info.staircase_center = (center_s + center_e) / 2.0;
+    
+    // Initialize quality metrics - will be updated when measurements are added
+    stair_info.detection_count = 1;
+    stair_info.avg_observation_distance = 0.0;
+    stair_info.last_observation_distance = 0.0;
 
 }
 
@@ -146,6 +191,13 @@ void SingleRobotStairManager::computeStaircaseInfo(const stair_utility::Staircas
     final_end = transform * new_staircase.steps[new_staircase.stair_count - 1].end_p;
 
     getStairInfoFromCorners(begin_start, begin_end, final_start, final_end, stair_info);
+    
+    // Calculate observation distance from robot to staircase center
+    Eigen::Vector3d robot_position(new_staircase.robot_pose.vehicle_pos.x(), 
+                                   new_staircase.robot_pose.vehicle_pos.y(), 
+                                   new_staircase.robot_pose.vehicle_pos.z());
+    stair_info.last_observation_distance = (stair_info.staircase_center - robot_position).norm();
+    stair_info.avg_observation_distance = stair_info.last_observation_distance;
 }
 
 SingleRobotStairManager::SingleRobotStairManager(const stair_utility::StairManagerParams& manager_params){
@@ -192,6 +244,19 @@ int SingleRobotStairManager::addNewDetectedStaircase(const stair_utility::Stairc
                 found_new = false;
                 id = it->first;
                 result = it->second->updateStaircase(new_staircase);
+                
+                // Update quality metrics in the existing staircase
+                it->second->staircase_info_.detection_count++;
+                // Update average observation distance using running average
+                double old_avg = it->second->staircase_info_.avg_observation_distance;
+                int count = it->second->staircase_info_.detection_count;
+                it->second->staircase_info_.avg_observation_distance = 
+                    ((old_avg * (count - 1)) + stair_info.last_observation_distance) / count;
+                it->second->staircase_info_.last_observation_distance = stair_info.last_observation_distance;
+                
+                std::cout << "[Staircase Manager] Merged detection - Total observations: " << count 
+                          << ", Avg dist: " << it->second->staircase_info_.avg_observation_distance 
+                          << "m, Last dist: " << stair_info.last_observation_distance << "m" << std::endl;
                 break;
             }
         }

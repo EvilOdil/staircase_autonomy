@@ -190,15 +190,17 @@ install(DIRECTORY
 )
 
 # Install RViz config
-# install(DIRECTORY rviz
-#     DESTINATION share/${PROJECT_NAME}/rviz
-# )
+install(DIRECTORY rviz
+    DESTINATION share/${PROJECT_NAME}/
+)
 
 # Install Python scripts
 ament_python_install_package(${PROJECT_NAME})
 
 install(PROGRAMS
   scripts/staircase_marker_publisher.py
+  scripts/monitor_staircase_simple.py
+  scripts/monitor_staircase_detections.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

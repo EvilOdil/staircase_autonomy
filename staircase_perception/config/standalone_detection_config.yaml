@@ -3,10 +3,10 @@ staircase_standalone_detection_node:
 
     ros_rate: 10.0
     debug: true
-    camera_frame_id: "base_link"
+    camera_frame_id: "livox_frame"
 
     staircase_detection_topics:
-      point_cloud_topic: "registered_depth_camera_points"
+      point_cloud_topic: "dlio/odom_node/pointcloud/deskewed"
       staircase_detections_topic: "staircase_standalone_detection_node/detections"
       staircase_markers_topic: "staircase_standalone_detection_node/markers"
 
@@ -15,25 +15,26 @@ staircase_standalone_detection_node:
       # Cloud Range Cropped for Search 
       # Changing this range will also increasing point cloud accumulation range. 
       # Please also update 'stair_line_extractor.max_range' paramter if you want to increase detection range.
-      min_range_y: -3.0
-      max_range_y:  3.0 # [meters]
-      min_range_x: -1.0 
+      min_range_y: -4.0
+      max_range_y:  4.0 # [meters]
+      min_range_x: -4.0 
       max_range_x: 4.0  # [meters]
       min_range_z: -2.5
       max_range_z: 1.5  # [meters]
 
     # Stair Detector Parameters
     stair_detector:
-      min_stair_count: 3          # Unit: Minimum number of stairs for detection
+      min_stair_count: 2          # Unit: Minimum number of stairs for detection
       stair_slope_min: 0.35       # Unit: Radians
       stair_slope_max: 1.22       # Unit: Radians 
 
       min_stair_width: 0.75       # Unit: Meters # Change this to change the minimum stair width that can be detected
+      max_stair_width: 2.0        # Unit: Meters # Maximum stair width that can be detected (rejects overly wide detections)
 
       min_stair_height: 0.11       # Unit: Meters # Change this to change the minimum stair height (rise) that can be detected
-      max_stair_height: 0.3      # Unit: Meters # Change this to change the maximum stair height (run) that can be detected
+      max_stair_height: 0.2      # Unit: Meters # Change this to change the maximum stair height (run) that can be detected
       min_stair_depth: 0.15      # Unit: Meters # Change this to change the minimum stair depth (run) that can be detected
-      max_stair_depth: 0.45       # Unit: Meters # Change this to change the maximum stair depth (run) that can be detected
+      max_stair_depth: 0.25       # Unit: Meters # Change this to change the maximum stair depth (run) that can be detected
 
       max_stair_curvature: 0.55   # Unit: Radians # Change this to change maximum staircase curvature for curved staircases 
 

@@ -5,7 +5,6 @@ from launch.actions import DeclareLaunchArgument, GroupAction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, PushRosNamespace
-import yaml
 
 def generate_launch_description():
     """
@@ -18,11 +17,11 @@ def generate_launch_description():
     
     # Define the default path to the parameter file
     unified_estimation_config_file = os.path.join(pkg_share, 'config', 'unified_estimation_config.yaml')
-
+    
     # === 1. Declare Launch Arguments ===
     declare_namespace_arg = DeclareLaunchArgument(
         'robot_namespace',
-        default_value="robot",
+        default_value="",
         description='Namespace to prefix robot sensor data topics'
     )
     
@@ -43,6 +42,15 @@ def generate_launch_description():
         default_value='false',
         description='Use simulation clock source'
     )
+    
+    declare_rviz_arg = DeclareLaunchArgument(
+        'rviz',
+        default_value='false',
+        description='Launch RViz2 for visualization'
+    )
+    
+    # RViz configuration file
+    rviz_config_file = os.path.join(pkg_share, 'rviz', 'dlio_staircase.rviz')
 
     # === 2. Create Node Actions ===
 
@@ -94,6 +102,16 @@ def generate_launch_description():
         ],
         condition=IfCondition(LaunchConfiguration('launch_marker_publisher'))
     )
+    
+    # RViz node
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        arguments=['-d', rviz_config_file],
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('rviz'))
+    )
 
     # === 3. Create and Return the LaunchDescription ===
     ld = LaunchDescription()
@@ -103,11 +121,13 @@ def generate_launch_description():
     ld.add_action(declare_config_file_arg)
     ld.add_action(declare_launch_marker_publisher_arg)
     ld.add_action(declare_simulation_arg)
+    ld.add_action(declare_rviz_arg)
     
     # Add the group of nodes to the launch description
     ld.add_action(staircase_estimation_robot_node)
     ld.add_action(simple_clutter_segmentation_node)
     ld.add_action(stair_viz_node)
+    ld.add_action(rviz_node)
 
     return ld
 

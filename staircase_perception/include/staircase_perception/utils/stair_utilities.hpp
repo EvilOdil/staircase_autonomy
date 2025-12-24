@@ -57,6 +57,7 @@ namespace stair_utility
         double stair_slope_max;
         
         double min_stair_width;
+        double max_stair_width;
         double min_stair_height;
         double max_stair_height;
         double min_stair_depth;
@@ -160,6 +161,11 @@ namespace stair_utility
     struct StaircaseInfo{
         std::vector<Eigen::Vector3d> stair_polygon; // Polygon to check if two staircases are the same
         float staircase_direction; // Direction to ensure two staircases are similar
+        float staircase_pitch; // Vertical angle of the staircase (pitch)
+        Eigen::Vector3d staircase_center; // Center position of the staircase in global frame
+        int detection_count; // Number of times this staircase has been observed
+        double avg_observation_distance; // Average distance from robot to staircase during observations
+        double last_observation_distance; // Distance from robot during last observation
     };
 
     struct SingleStaircaseSummary{

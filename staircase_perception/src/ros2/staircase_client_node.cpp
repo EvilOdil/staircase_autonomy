@@ -13,7 +13,7 @@ StaircaseClientNode::StaircaseClientNode() : Node("staircase_client_node")
     this->declare_parameter<bool>("publish_updated_estimate", true);
     this->declare_parameter<std::string>("publish_marker_type", "combined");
 
-    this->declare_parameter<double>("stair_manager.yaw_threshold", 0.5);
+    this->declare_parameter<double>("stair_manager.yaw_threshold", 0.75);
     this->declare_parameter<std::string>("stair_manager.filter_type", "averg");
 
     // Load parameters

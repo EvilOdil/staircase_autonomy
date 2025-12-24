@@ -23,6 +23,7 @@ StairDetector::StairDetector(stair_utility::StaircaseDetectorParams detector_par
     stair_slope_max_ = detector_params.stair_slope_max;
 
     min_stair_width_ = detector_params.min_stair_width;
+    max_stair_width_ = detector_params.max_stair_width;
     
     min_stair_height_ = detector_params.min_stair_height;
     max_stair_height_ = detector_params.max_stair_height;
@@ -381,8 +382,9 @@ bool StairDetector::searchForAscendingStairs(){
                             float yaw_slope = atan2(z_diff, center_diff);
                             bool valid_dist = center_diff >= min_stair_depth_ && center_diff <= max_stair_depth_ && line_diff >= min_stair_depth_ && line_diff <= max_stair_depth_ && fabs(line_diff - center_diff) <= 0.05;
                             bool valid_slope = (yaw_slope >= stair_slope_min_ && yaw_slope <= stair_slope_max_);
+                            bool valid_width = (line1.line_length <= max_stair_width_) && (line2.line_length <= max_stair_width_);
                             // std::cout << " [Stair Detector] line d: " << line_diff <<" d: " << center_diff <<" an: "<< angle_diff <<" ldp: "<< relative_length_diff <<" z_diff: "<< z_diff << "yaw Slo: " << yaw_slope << std::endl;
-                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope){
+                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope && valid_width){
                                 
                                 if(ramp_lines_up_.size() == 0){
                                     stair_inited = true;
@@ -461,8 +463,9 @@ bool StairDetector::searchForAscendingStairs(){
                             float yaw_slope = atan2(z_diff, center_diff);
                             bool valid_dist = center_diff >= min_stair_depth_ && center_diff <= max_stair_depth_ && line_diff >= min_stair_depth_ && line_diff <= max_stair_depth_ && fabs(line_diff - center_diff) <= 0.05;
                             bool valid_slope = (yaw_slope >= stair_slope_min_ && yaw_slope <= stair_slope_max_);
+                            bool valid_width = (line1.line_length <= max_stair_width_) && (line2.line_length <= max_stair_width_);
                             // std::cout << "[Stair Detector] line d: "<< line_diff <<" d: " << center_diff <<" an: "<< angle_diff <<" ldp: "<< relative_length_diff <<" z_diff: "<< z_diff << "yaw Slo: " << yaw_slope << std::endl;
-                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope){
+                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope && valid_width){
                                 if(ramp_lines_up_.size() == 0){
                                     stair_utility::DetectedLine line0 = stairs_up_[0];
                                     float center_0_diff = stair_utility::get_xy_distance(line2.line_center, line0.line_center);
@@ -629,8 +632,9 @@ bool StairDetector::searchForDescendingStairs(){
                             float yaw_slope = atan2(fabs(z_diff), center_diff);
                             bool valid_dist = center_diff >= min_stair_depth_ && center_diff <= max_stair_depth_ && line_diff >= min_stair_depth_ && line_diff <= max_stair_depth_ && fabs(line_diff - center_diff) <= 0.05;
                             bool valid_slope = (yaw_slope >= stair_slope_min_ && yaw_slope <= stair_slope_max_);
+                            bool valid_width = (line1.line_length <= max_stair_width_) && (line2.line_length <= max_stair_width_);
                             // std::cout << "[Stair Detector] line d: " << line_diff << " d: " << center_diff <<" an: "<< angle_diff <<" ldp: "<< relative_length_diff <<" z_diff: "<< z_diff << std::endl;
-                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope){
+                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope && valid_width){
                                 
                                 if(ramp_lines_down_.size() == 0){
                                     stair_inited = true;
@@ -708,8 +712,9 @@ bool StairDetector::searchForDescendingStairs(){
                             float yaw_slope = atan2(fabs(z_diff), center_diff);
                             bool valid_dist = center_diff >= min_stair_depth_ && center_diff <= max_stair_depth_ && line_diff >= min_stair_depth_ && line_diff <= max_stair_depth_ && fabs(line_diff - center_diff) <= 0.05;                            
                             bool valid_slope = (yaw_slope >= stair_slope_min_ && yaw_slope <= stair_slope_max_);
+                            bool valid_width = (line1.line_length <= max_stair_width_) && (line2.line_length <= max_stair_width_);
                             //std::cout << "[Stair Detector] line d: "<< line_diff <<" d: " << center_diff <<" an: "<< angle_diff <<" ldp: "<< relative_length_diff <<" z_diff: "<< z_diff << std::endl;
-                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope){
+                            if(valid_dist && angle_diff < max_stair_curvature_ && relative_length_diff <= 0.3 && z_diff >= min_stair_height_ && z_diff <= max_stair_height_ && valid_slope && valid_width){
                                 if(ramp_lines_down_.size() == 0){
                                     stair_utility::DetectedLine line0 = stairs_down_[0];
                                     float center_0_diff = stair_utility::get_xy_distance(line2.line_center, line0.line_center);

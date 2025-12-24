@@ -21,9 +21,11 @@ class StairViz(Node):
         # Declare parameters to match the C++ node and launch file
         self.declare_parameter('staircase_perception_topics.staircase_estimates_topic', '/staircase_estimation_robot_node/staircase_estimates')
         self.declare_parameter('staircase_perception_topics.staircase_measurements_topic', 'staircase_estimation_robot_node/staircase_measurements')
+        self.declare_parameter('staircase_perception_topics.staircase_client_marker_topic', '/staircase_markers')
         
         self.staircase_estimates_topic = self.get_parameter('staircase_perception_topics.staircase_estimates_topic').get_parameter_value().string_value
         self.staircase_measurements_topic = self.get_parameter('staircase_perception_topics.staircase_measurements_topic').get_parameter_value().string_value
+        marker_topic = self.get_parameter('staircase_perception_topics.staircase_client_marker_topic').get_parameter_value().string_value
         
         self.simulation = self.get_parameter('use_sim_time').get_parameter_value().bool_value
         
@@ -31,9 +33,9 @@ class StairViz(Node):
         self.create_subscription(StaircaseMeasurement, self.staircase_measurements_topic, self.stairs_measurement_cb, 10)
         self.create_subscription(StaircaseMsg, self.staircase_estimates_topic, self.stairs_detected_cb, 10)
 
-        # Create publishers with the requested namespace
-        self.stair_measurement_array_pub = self.create_publisher(MarkerArray, "/staircase_viz_node/stair_measurements_markers", 10)
-        self.stair_estimate_array_pub = self.create_publisher(MarkerArray, "/staircase_viz_node/stair_estimate_markers", 10)
+        # Create publishers - Use configured marker topic (global /staircase_markers)
+        self.stair_measurement_array_pub = self.create_publisher(MarkerArray, marker_topic, 10)
+        self.stair_estimate_array_pub = self.create_publisher(MarkerArray, marker_topic, 10)
 
         # Class variables to store state
         self.max_stairs_estimate_id_map = {}
